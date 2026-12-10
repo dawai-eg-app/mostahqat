@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>شيت المستحقات</title>
+<meta name="description" content="سجّل كل دفعة نزلت على الفيزا، والتطبيق يقولك ناقصك كام — من غير نت.">
+<meta name="theme-color" content="#1F3864">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="المستحقات">
+<style>
+@font-face{font-family:"Noto Arabic";src:url("fonts/NotoSansArabic-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Noto Arabic";src:url("fonts/NotoSansArabic-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+:root{
+  --navy:#1F3864; --blue:#2E5496; --lblue:#D9E2F3; --grey:#F2F4F8;
+  --green:#0B6B3A; --greenbg:#D6F0DE; --red:#A81B2B; --redbg:#FBD9DD;
+  --amber:#8A5A00; --amberbg:#FFF1CC; --ink:#16233D; --muted:#5C6B87; --line:#D8DFEA;
+  --pad:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--grey);color:var(--ink);
+  font-family:"Noto Arabic","Segoe UI",Tahoma,Arial,sans-serif;font-size:17px;line-height:1.6;
+  padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;
+  padding:calc(10px + env(safe-area-inset-top)) var(--pad) 10px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  box-shadow:0 2px 8px rgba(20,35,70,.18)}
+header h1{font-size:19px;margin:0;font-weight:700}
+header .yr{font-size:15px;font-weight:700;background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:5px 12px;color:#fff}
+main{padding:var(--pad);max-width:640px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 10px;color:var(--blue);font-weight:700}
+.big{background:var(--navy);color:#fff;border:0}
+.big h2{color:#C9D8F2}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.sum .box{background:rgba(255,255,255,.12);border-radius:12px;padding:10px}
+.sum .box .lbl{font-size:13px;color:#C9D8F2}
+.sum .box .val{font-size:23px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;text-align:right;unicode-bidi:isolate}
+.miss{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border-radius:12px;padding:12px 14px;font-weight:700}
+.miss.ok{background:var(--greenbg);color:var(--green)}
+.miss.no{background:var(--redbg);color:var(--red)}
+.miss .amt{font-size:26px;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.22);overflow:hidden;margin:12px 0 2px}
+.bar i{display:block;height:100%;background:#7ED9A4;border-radius:6px;transition:width .4s}
+.bar .t{font-size:12px;color:#C9D8F2;margin-top:6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .nm{font-weight:700}
+.row .sm{font-size:13px;color:var(--muted);font-weight:400}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;font-weight:700}
+.chip{font-size:13px;font-weight:700;border-radius:9px;padding:3px 9px;white-space:nowrap}
+.chip.r{background:var(--redbg);color:var(--red)}
+.chip.g{background:var(--greenbg);color:var(--green)}
+.chip.b{background:var(--lblue);color:var(--navy)}
+.btn{font:inherit;font-weight:700;border:0;border-radius:13px;padding:13px 18px;cursor:pointer;
+  background:var(--blue);color:#fff;width:100%;font-size:17px}
+.btn:active{transform:scale(.99)}
+.btn.sec{background:#fff;color:var(--blue);border:1.6px solid var(--blue)}
+.btn.danger{background:#fff;color:var(--red);border:1.6px solid var(--red)}
+.btn.ghost{background:#EEF2F9;color:var(--navy);border:0}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);
+  box-shadow:0 -2px 10px rgba(20,35,70,.07)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px 8px;
+  color:var(--muted);text-decoration:none;font-size:12.5px;font-weight:700}
+nav.tabs a .ic{font-size:21px;line-height:1}
+nav.tabs a.on{color:var(--navy)}
+nav.tabs a.on .ic{transform:translateY(-1px)}
+.actionbar{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:29;
+  background:#fff;border-top:1px solid var(--line);padding:9px var(--pad)}
+.actionbar .btn{background:var(--navy);box-shadow:0 4px 14px rgba(20,35,70,.22)}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(12,20,38,.45);display:none}
+.sheet.on{display:block}
+.sheet .panel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;
+  padding:16px var(--pad) calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto;
+  animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 4px;font-size:18px;color:var(--navy)}
+.sheet .hint{font-size:13px;color:var(--muted);margin:0 0 12px}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+.types button{font:inherit;font-weight:700;font-size:15.5px;background:#F4F7FC;color:var(--navy);
+  border:1.8px solid #DCE4F1;border-radius:13px;padding:14px 8px;cursor:pointer;line-height:1.35;min-height:62px}
+.types button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.field input{width:100%;font:inherit;font-size:20px;font-weight:700;padding:12px;border:1.8px solid var(--line);
+  border-radius:12px;background:#fff;color:var(--ink);font-variant-numeric:tabular-nums}
+.field input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,84,150,.14)}
+.field input[type=date]{font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dates{display:grid;grid-template-columns:.85fr 1.35fr .95fr;gap:9px}
+.dates select{width:100%;font:inherit;font-size:17px;font-weight:700;padding:12px 8px;border:1.8px solid var(--line);
+  border-radius:12px;background:#fff;color:var(--ink);text-align:center;appearance:none}
+.dates select:focus{outline:none;border-color:var(--blue)}
+.msg{background:var(--amberbg);color:var(--amber);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;margin-bottom:12px}
+.toast{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%);
+  background:#0E1B33;color:#fff;padding:11px 18px;border-radius:12px;font-weight:700;font-size:15px;
+  z-index:80;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.on{opacity:1}
+.months{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.months button{font:inherit;font-size:13.5px;font-weight:700;padding:9px 2px;border-radius:10px;
+  border:1.6px solid var(--line);background:#fff;color:var(--muted);cursor:pointer}
+.months button.on{background:var(--greenbg);color:var(--green);border-color:#9FD8B5}
+.empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:15px}
+.inst{display:flex;gap:10px;align-items:flex-start;background:#EAF1FD;border:1px solid #C9DAF6;
+  border-radius:13px;padding:12px;margin-bottom:12px;font-size:14px;color:var(--navy)}
+.inst button{margin-inline-start:auto;background:none;border:0;font-size:18px;color:var(--navy);cursor:pointer}
+.yrchips{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.yrchips button{font:inherit;font-weight:700;font-size:15px;padding:8px 16px;border-radius:11px;
+  border:1.6px solid var(--line);background:#fff;color:var(--muted);cursor:pointer}
+.yrchips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.note{font-size:12.5px;color:var(--muted);line-height:1.7}
+h2 .n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:50%;
+  background:var(--lblue);color:var(--navy);font-size:13px;font-weight:700;margin-inline-start:6px;padding:0 6px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl">شيت المستحقات</h1>
+  <div class="yr" id="yrbadge">2026</div>
+</header>
+
+<main>
+  <!-- الرئيسية -->
+  <section id="v-home">
+    <div class="card big">
+      <h2>ملخص السنة <span id="homeYear"></span></h2>
+      <div class="sum">
+        <div class="box"><div class="lbl">المستحق</div><div class="val" id="sDue">0</div></div>
+        <div class="box"><div class="lbl">نزل</div><div class="val" id="sPaid">0</div></div>
+      </div>
+      <div class="bar"><i id="sBar" style="width:0%"></i></div>
+      <div class="t" id="sPct">0%</div>
+      <div id="missBox" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>ناقص إيه</h2>
+      <div id="homeItems"></div>
+    </div>
+    <div class="card">
+      <h2>آخر الدفعات</h2>
+      <div id="homeLast"></div>
+    </div>
+    <button class="btn sec" id="goLog">افتح سجل الدفعات</button>
+  </section>
+
+  <!-- سجل الدفعات -->
+  <section id="v-log" hidden>
+    <div class="yrchips" id="logYears"></div>
+    <div id="logList"></div>
+  </section>
+
+  <!-- المستحقات -->
+  <section id="v-due" hidden>
+    <div class="yrchips" id="dueYears"></div>
+    <div class="card">
+      <h2>المتوقع في السنة</h2>
+      <div id="dueList"></div>
+      <div class="row" style="border-top:2px solid var(--navy);border-bottom:0;margin-top:6px">
+        <div class="nm">الإجمالي</div>
+        <div class="num" id="dueTotal">0</div>
+      </div>
+      <div class="note" style="margin-top:6px">المستحق = المتوقع × عدد المرات. اكتب المتوقع مرة واحدة، والتطبيق يحسب الباقي.</div>
+    </div>
+    <div class="card">
+      <h2>شهور حافز التدريس</h2>
+      <div class="months" id="mTadrees"></div>
+      <div class="note" id="cTadrees" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>شهور حافز صفوف أولى</h2>
+      <div class="months" id="mSofouf"></div>
+      <div class="note" id="cSofouf" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- تاني -->
+  <section id="v-more" hidden>
+    <div class="card">
+      <h2>تصدير</h2>
+      <button class="btn" id="btnCsv" style="margin-bottom:10px">صدّر إكسل (CSV)</button>
+      <button class="btn ghost" id="btnJson">نسخة احتياطية (ملف)</button>
+      <div class="note" style="margin-top:8px">ملف CSV بيفتح في إكسل وفي جوجل شيتس، وفيه نفس الأعمدة: اليوم، الشهر، السنة، المبلغ، نوع الحافز.</div>
+    </div>
+    <div class="card">
+      <h2>استرجاع</h2>
+      <input type="file" id="fileJson" accept=".json,application/json" style="display:none">
+      <button class="btn ghost" id="btnRestore">استرجع نسخة احتياطية</button>
+    </div>
+    <div class="card">
+      <h2>الأمان</h2>
+      <div class="note">كل بياناتك متخزنة على جهازك بس، مفيش سيرفر ومفيش حساب. لو مسحت بيانات المتصفح هتضيع، فخد نسخة احتياطية من وقت للتاني.</div>
+      <button class="btn danger" id="btnWipe" style="margin-top:10px">امسح كل الدفعات</button>
+    </div>
+    <div class="card">
+      <h2>عن التطبيق</h2>
+      <div class="note">شيت المستحقات — الإصدار 1.0. بيشتغل أوفلاين بعد أول فتحة. عشان تثبته على الشاشة: من كروم اختار «إضافة إلى الشاشة الرئيسية».</div>
+    </div>
+  </section>
+</main>
+
+<div class="actionbar" id="actionbar"><button class="btn" id="fab">+ سجّل دفعة</button></div>
+
+<nav class="tabs">
+  <a href="#/home" data-v="home" class="on"><span class="ic">🏠</span>الرئيسية</a>
+  <a href="#/log" data-v="log"><span class="ic">📋</span>الدفعات</a>
+  <a href="#/due" data-v="due"><span class="ic">💰</span>المستحقات</a>
+  <a href="#/more" data-v="more"><span class="ic">⚙️</span>تاني</a>
+</nav>
+
+<div class="sheet" id="sheet">
+  <div class="panel">
+    <h3 id="shTitle">سجّل دفعة</h3>
+    <p class="hint" id="shHint">اختار النوع، عدّل المبلغ لو محتاج، واضغط حفظ.</p>
+    <div class="types" id="shTypes"></div>
+    <div id="shForm" hidden>
+      <div class="field">
+        <label>المبلغ</label>
+        <input type="number" id="shAmt" inputmode="decimal" step="0.01" min="0" placeholder="0">
+      </div>
+      <div class="dates">
+        <div class="field">
+          <label>اليوم</label>
+          <input type="number" id="shDay" inputmode="numeric" min="1" max="31" step="1">
+        </div>
+        <div class="field">
+          <label>الشهر</label>
+          <select id="shMon"></select>
+        </div>
+        <div class="field">
+          <label>السنة</label>
+          <input type="number" id="shYear" inputmode="numeric" min="2000" max="2100" step="1">
+        </div>
+      </div>
+      <button class="btn" id="shSave" style="margin-top:6px">حفظ</button>
+      <button class="btn danger" id="shDel" style="margin-top:8px" hidden>امسح الدفعة</button>
+      <button class="btn ghost" id="shCancel" style="margin-top:8px">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
