@@ -118,6 +118,11 @@ nav.tabs a.on .ic{transform:translateY(-1px)}
   border:1.6px solid var(--line);background:#fff;color:var(--muted);cursor:pointer}
 .yrchips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .note{font-size:12.5px;color:var(--muted);line-height:1.7}
+.credit{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 10px 6px;text-align:right}
+.credit .ava{width:46px;height:46px;border-radius:50%;object-fit:cover;display:none;border:2px solid #C9D3E4;flex:0 0 auto}
+.credit .txt{min-width:0}
+.credit .who{font-size:14px;font-weight:700;color:#43536E}
+.credit .ai{font-size:12.5px;color:#8A97AE;margin-top:2px}
 h2 .n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:50%;
   background:var(--lblue);color:var(--navy);font-size:13px;font-weight:700;margin-inline-start:6px;padding:0 6px}
 </style>
@@ -204,6 +209,13 @@ h2 .n{display:inline-flex;align-items:center;justify-content:center;min-width:24
       <h2>عن التطبيق</h2>
       <div class="note">شيت المستحقات — الإصدار 1.0. بيشتغل أوفلاين بعد أول فتحة. عشان تثبته على الشاشة: من كروم اختار «إضافة إلى الشاشة الرئيسية».</div>
     </div>
+    <footer class="credit">
+      <img class="ava" id="ava" src="avatar.jpg" alt="" width="46" height="46">
+      <div class="txt">
+        <div class="who">من إعداد: أحمد خلف عبد الرحيم</div>
+        <div class="ai">معمول بالذكاء الاصطناعي</div>
+      </div>
+    </footer>
   </section>
 </main>
 

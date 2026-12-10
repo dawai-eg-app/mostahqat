@@ -453,6 +453,16 @@
     });
   })();
 
+  (function avatar() {
+    var av = el('ava');
+    if (!av) return;
+    function show() { if (av.naturalWidth > 0) av.style.display = 'block'; }
+    function hide() { av.style.display = 'none'; }
+    av.onload = show;
+    av.onerror = hide;
+    if (av.complete) { if (av.naturalWidth > 0) show(); else hide(); }
+  })();
+
   load(); route(); renderAll();
 
   if ('serviceWorker' in navigator) {
