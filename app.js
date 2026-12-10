@@ -16,8 +16,9 @@
 
   function blank() {
     return {
+      v: 2,
       year: new Date().getFullYear(),
-      expected: { salary:8500, tadrees:1200, sofouf:900, thanaweya:3000, e3dadiya:800, tasheeh:1500 },
+      expected: { salary:0, tadrees:0, sofouf:0, thanaweya:0, e3dadiya:0, tasheeh:0 },
       months: { tadrees: DEF_TICK.slice(), sofouf: DEF_TICK.slice() },
       payments: [],
       lastAmount: {}
@@ -33,10 +34,11 @@
     st.expected = st.expected || {}; st.months = st.months || {};
     st.payments = st.payments || []; st.lastAmount = st.lastAmount || {};
     TYPES.forEach(function (t) {
-      if (typeof st.expected[t.id] !== 'number') st.expected[t.id] = blank().expected[t.id];
+      if (typeof st.expected[t.id] !== 'number') st.expected[t.id] = 0;
     });
     if (!st.months.tadrees) st.months.tadrees = DEF_TICK.slice();
     if (!st.months.sofouf) st.months.sofouf = DEF_TICK.slice();
+    st.v = 2; /* الأرقام المسجلة على الجهاز بتفضل زي ما هي */
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 
@@ -109,15 +111,22 @@
 
     var mb = el('missBox'); mb.innerHTML = '';
     var ok = t.missing <= 0;
+    if (t.due === 0) {
+      mb.appendChild(h('div', 'miss hint', 'لسه ما كتبتش المتوقع — افتح صفحة «المستحقات» واكتب مبلغ كل بند مرة واحدة.'));
+      el('sPct').textContent = 'اكتب المتوقع الأول';
+    } else {
     mb.appendChild(h('div', 'miss ' + (ok ? 'ok' : 'no'),
       '<span>' + (ok ? 'كل المستحقات نزلت' : 'ناقصك') + '</span>' +
       '<span class="amt">' + fmt(Math.abs(t.missing)) + '</span>'));
+    }
 
     var list = el('homeItems'); list.innerHTML = '';
     var owed = s.rows.filter(function (r) { return r.missing > 0; })
                      .sort(function (a, b) { return b.missing - a.missing; });
     if (!owed.length) {
-      list.appendChild(h('div', 'empty', 'تمام، مفيش حاجة ناقصة ✓'));
+      list.appendChild(h('div', 'empty', t.due === 0
+        ? 'اكتب المتوقع لكل بند في صفحة «المستحقات»، وبعدها هيقولك ناقصك إيه.'
+        : 'تمام، مفيش حاجة ناقصة ✓'));
     } else {
       owed.slice(0, 6).forEach(function (r) {
         var row = h('div', 'row');
