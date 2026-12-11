@@ -488,3 +488,55 @@
     });
   }
 })();
+
+/* ===== موعد الصرف الرسمي — بيقرا paydate.json اللي بيتحدّث من بيان وزارة المالية ===== */
+(function () {
+  var MNS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var home = document.getElementById('v-home');
+  if (!home || document.getElementById('payCard')) return;
+  var card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'payCard';
+  card.hidden = true;
+  var h = document.createElement('h2');
+  h.textContent = 'موعد الصرف الرسمي';
+  var line = document.createElement('div');
+  line.id = 'payLine';
+  var src = document.createElement('div');
+  src.id = 'paySrc';
+  card.appendChild(h);
+  card.appendChild(line);
+  card.appendChild(src);
+  var big = home.querySelector('.card.big');
+  if (big && big.parentNode === home && big.nextSibling) home.insertBefore(card, big.nextSibling);
+  else home.insertBefore(card, home.firstChild);
+  fetch('paydate.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      if (!d || !d.startDay) return;
+      var mon = MNS[(d.month || 1) - 1] || '';
+      var txt = 'مرتب ' + mon + ' ' + d.year + ': الصرف يبدأ ' + d.startDay + ' ' + mon;
+      if (d.days) txt += ' على ' + d.days + ' أيام';
+      line.textContent = txt + '.';
+      var now = new Date();
+      var stale = (d.year < now.getFullYear()) || (d.year === now.getFullYear() && d.month < now.getMonth() + 1);
+      if (stale) {
+        var st = document.createElement('div');
+        st.className = 'note';
+        st.style.marginTop = '6px';
+        st.textContent = 'ده آخر بيان منشور، وبيان الشهر الحالي لسه مش نازل.';
+        line.appendChild(st);
+      }
+      if (d.source) {
+        var a = document.createElement('a');
+        a.href = d.source;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = 'بيان وزارة المالية';
+        a.style.cssText = 'display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:#2E5496;text-decoration:none;border-bottom:1px solid #A9C6F0';
+        src.appendChild(a);
+      }
+      card.hidden = false;
+    })
+    .catch(function () {});
+})();
