@@ -30,9 +30,17 @@ const mon = MONTHS[(paydate.month || 1) - 1];
 const text = 'الصرف يبدأ النهاردة ' + paydate.startDay + ' ' + mon + (paydate.days ? ' على ' + paydate.days + ' أيام' : '') + '.';
 const title = 'مرتب ' + mon + ' ' + paydate.year;
 
+const testId = process.env.TEST_EXTERNAL_ID;
+if (force && !testId) {
+  console.error('رفضت الإرسال: وضع التجربة لازم يستهدف اشتراك واحد (TEST_EXTERNAL_ID) — مش كل المشتركين.');
+  process.exit(1);
+}
+
 const body = {
   app_id: process.env.ONESIGNAL_APP_ID,
-  included_segments: ['Subscribed Users'],
+  ...(force
+    ? { include_aliases: { external_id: [testId] }, target_channel: 'push' }
+    : { included_segments: ['Subscribed Users'] }),
   headings: { en: title, ar: title },
   contents: { en: text, ar: text },
   url: 'https://dawai-eg-app.github.io/mostahqat/',
