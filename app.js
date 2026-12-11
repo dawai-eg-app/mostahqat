@@ -679,11 +679,12 @@
     readSub();
     render();
     if (subId) return;
-    try {
-      if (OS && OS.User && OS.User.PushSubscription && OS.User.PushSubscription.optedIn === false) {
-        OS.User.PushSubscription.optIn();
-      }
-    } catch (e) { lastErr = 'optIn: ' + (e && e.message ? e.message : ''); }
+    if (OS && OS.User && OS.User.PushSubscription && OS.User.PushSubscription.optedIn === false) {
+      Promise.resolve().then(function () { return OS.User.PushSubscription.optIn(); }).catch(function (e) {
+        lastErr = 'optIn: ' + (e && e.name ? e.name + ': ' : '') + (e && e.message ? e.message : String(e));
+        render();
+      });
+    }
     polling = setInterval(function () {
       n++;
       readSub();
@@ -744,6 +745,17 @@
         serviceWorkerParam: { scope: '/mostahqat/push/' },
         notifyButton: { enable: false }
       }).then(function () {
+        try {
+          var dev = null;
+          try { dev = localStorage.getItem('mq_device'); } catch (e) {}
+          if (!dev) {
+            dev = 'mq-' + (Date.now().toString(36)) + '-' + Math.random().toString(36).slice(2, 10);
+            try { localStorage.setItem('mq_device', dev); } catch (e) {}
+          }
+          Promise.resolve().then(function () { return OneSignal.login(dev); }).catch(function (e) {
+            lastErr = 'login: ' + (e && e.message ? e.message : String(e));
+          });
+        } catch (e) {}
         try {
           OneSignal.Notifications.addEventListener('permissionChange', function () { recheck(); });
         } catch (e) {}
