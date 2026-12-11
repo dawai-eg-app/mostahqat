@@ -589,8 +589,8 @@
     try {
       OneSignal.init({
         appId: '44fa973d-bd65-439e-8eca-7cb2b22c7350',
-        serviceWorkerPath: 'push/onesignal/OneSignalSDKWorker.js',
-        serviceWorkerParam: { scope: '/mostahqat/push/onesignal/' },
+        serviceWorkerPath: 'OneSignalSDKWorker.js',
+        serviceWorkerParam: { scope: '/mostahqat/push/' },
         notifyButton: { enable: false }
       }).then(refresh).catch(function () {});
     } catch (e) {}
