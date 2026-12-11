@@ -544,7 +544,8 @@
 /* ===== إشعار يوم الصرف (اختياري — OneSignal) ===== */
 (function () {
   var home = document.getElementById('v-home');
-  if (!home || !('Notification' in window)) return;
+  if (!home) return;
+
   var card = document.createElement('div');
   card.className = 'card';
   card.id = 'notifCard';
@@ -552,7 +553,6 @@
   h.textContent = 'إشعار يوم الصرف';
   var msg = document.createElement('div');
   msg.id = 'notifMsg';
-  msg.textContent = 'فعّل الإشعارات، وهيوصلك تنبيه على الموبايل يوم ما المرتب ينزل — حتى لو التطبيق مقفول. اختياري، وتقدر تقفله في أي وقت.';
   var btn = document.createElement('button');
   btn.className = 'btn';
   btn.id = 'notifBtn';
@@ -564,25 +564,123 @@
   home.insertBefore(card, home.firstChild);
 
   var OS = null;
+  var subId = null;
+  var polling = null;
 
-  function on() {
-    msg.textContent = 'الإشعارات مفعّلة ✓ هيوصلك تنبيه يوم الصرف.';
-    btn.textContent = 'الإشعارات مفعّلة';
-    btn.disabled = true;
+  function supported() {
+    return ('Notification' in window) && ('serviceWorker' in navigator) && (window.isSecureContext !== false);
   }
-  function refresh() {
-    if (Notification.permission === 'denied') {
-      msg.textContent = 'الإشعارات مرفوضة من إعدادات المتصفح. لو غيرت رأيك: إعدادات الموقع في كروم ← الإشعارات ← اسمح.';
+
+  function setHelp(txt) {
+    var old = document.getElementById('notifHelp');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!txt) return;
+    var d = document.createElement('div');
+    d.id = 'notifHelp';
+    d.className = 'note';
+    d.style.marginTop = '8px';
+    d.style.whiteSpace = 'pre-line';
+    d.style.lineHeight = '1.7';
+    d.textContent = txt;
+    card.insertBefore(d, btn);
+  }
+
+  function state() {
+    if (!supported()) return 'unsupported';
+    if (Notification.permission === 'denied') return 'blocked';
+    if (Notification.permission === 'granted') return subId ? 'ready' : 'granted';
+    return 'idle';
+  }
+
+  function render() {
+    var s = state();
+    btn.hidden = false;
+    btn.disabled = false;
+    setHelp('');
+    if (s === 'unsupported') {
+      msg.textContent = 'المتصفح ده مش بيدعم الإشعارات. افتح التطبيق من كروم على أندرويد عشان تشتغل.';
       btn.hidden = true;
       return;
     }
-    if (Notification.permission === 'granted') on();
+    if (s === 'ready') {
+      msg.textContent = 'الإشعارات مفعّلة ✓ هيوصلك تنبيه يوم الصرف حتى لو التطبيق مقفول.';
+      btn.textContent = 'الإشعارات مفعّلة';
+      btn.disabled = true;
+      return;
+    }
+    if (s === 'granted') {
+      msg.textContent = 'الإذن متاح، بس الاشتراك لسه ما اكتملش. اضغط «إعادة المحاولة» مرة كمان.';
+      btn.textContent = 'إعادة المحاولة';
+      return;
+    }
+    if (s === 'blocked') {
+      msg.textContent = 'الإشعارات محظورة للموقع ده في المتصفح. لازم تسمح بيها من إعدادات كروم مرة واحدة، وبعدها الزرار هيشتغل لوحده.';
+      setHelp('من كروم على أندرويد:\n١) اضغط النقط الثلاثة ⋮ فوق يمين.\n٢) «عناصر التحكّم في الموقع» ← «الأذونات».\n٣) «الإشعارات» ← «السماح».\n\nأو من إعدادات كروم: ⋮ ← الإعدادات ← إعدادات المواقع الإلكترونية ← الإشعارات ← دوّر على dawai-eg-app.github.io ← السماح.\n\nولو التطبيق متثبت على الشاشة: إعدادات أندرويد ← التطبيقات ← المستحقات ← الإشعارات ← اسمح.\n\nبعد ما تسمح، ارجع هنا واضغط «تحقّق من الإذن».');
+      btn.textContent = 'تحقّق من الإذن';
+      return;
+    }
+    msg.textContent = 'فعّل الإشعارات، وهيوصلك تنبيه على الموبايل يوم ما المرتب ينزل — حتى لو التطبيق مقفول. اختياري، وتقدر تقفله في أي وقت.';
+    btn.textContent = 'فعّل الإشعارات';
   }
 
-  var s = document.createElement('script');
-  s.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
-  s.defer = true;
-  document.head.appendChild(s);
+  function readSub() {
+    try {
+      if (OS && OS.User && OS.User.PushSubscription) {
+        subId = OS.User.PushSubscription.id || null;
+        if (!subId && Notification.permission === 'granted' && OS.User.PushSubscription.optedIn === false) {
+          OS.User.PushSubscription.optIn();
+        }
+      }
+    } catch (e) {}
+    return subId;
+  }
+
+  function waitForSub(tries) {
+    if (polling) clearInterval(polling);
+    var n = tries || 0;
+    readSub();
+    render();
+    if (subId || n > 9) return;
+    polling = setInterval(function () {
+      n++;
+      readSub();
+      render();
+      if (subId || n > 9) { clearInterval(polling); polling = null; }
+    }, 1000);
+  }
+
+  function recheck() {
+    if (Notification.permission === 'granted' && OS) waitForSub(0);
+    else render();
+  }
+
+  btn.addEventListener('click', function () {
+    if (state() === 'blocked') { recheck(); return; }
+    if (!OS || !OS.Notifications) { render(); return; }
+    btn.disabled = true;
+    btn.textContent = 'بيتفعّل...';
+    OS.Notifications.requestPermission().then(function (ok) {
+      if (ok) waitForSub(0);
+      else render();
+    }).catch(function () { render(); });
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) setTimeout(recheck, 600);
+  });
+
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'notifications' }).then(function (st) {
+        st.onchange = function () { recheck(); };
+      }).catch(function () {});
+    }
+  } catch (e) {}
+
+  var sc = document.createElement('script');
+  sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+  sc.defer = true;
+  document.head.appendChild(sc);
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   window.OneSignalDeferred.push(function (OneSignal) {
     OS = OneSignal;
@@ -592,24 +690,15 @@
         serviceWorkerPath: 'OneSignalSDKWorker.js',
         serviceWorkerParam: { scope: '/mostahqat/push/' },
         notifyButton: { enable: false }
-      }).then(refresh).catch(function () {});
-    } catch (e) {}
+      }).then(function () {
+        try {
+          OneSignal.Notifications.addEventListener('permissionChange', function () { recheck(); });
+        } catch (e) {}
+        if (Notification.permission === 'granted') waitForSub(0);
+        else render();
+      }).catch(function () { render(); });
+    } catch (e) { render(); }
   });
 
-  btn.addEventListener('click', function () {
-    if (!OS || !OS.Notifications) return;
-    btn.disabled = true;
-    btn.textContent = 'بيتفعّل...';
-    OS.Notifications.requestPermission().then(function (ok) {
-      if (ok) { on(); return; }
-      btn.disabled = false;
-      btn.textContent = 'فعّل الإشعارات';
-      msg.textContent = 'ما اتسمحش بالإشعارات. جرّب تاني من الزرار.';
-    }).catch(function () {
-      btn.disabled = false;
-      btn.textContent = 'فعّل الإشعارات';
-    });
-  });
-
-  refresh();
+  render();
 })();
