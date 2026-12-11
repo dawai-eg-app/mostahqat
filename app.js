@@ -553,6 +553,9 @@
   h.textContent = 'إشعار يوم الصرف';
   var msg = document.createElement('div');
   msg.id = 'notifMsg';
+  var diagEl = document.createElement('div');
+  diagEl.id = 'notifDiag';
+  diagEl.style.cssText = 'margin-top:8px;font-size:12px;color:#5C6B87;line-height:1.6;word-break:break-word';
   var btn = document.createElement('button');
   btn.className = 'btn';
   btn.id = 'notifBtn';
@@ -561,10 +564,12 @@
   card.appendChild(h);
   card.appendChild(msg);
   card.appendChild(btn);
+  card.appendChild(diagEl);
   home.insertBefore(card, home.firstChild);
 
   var OS = null;
   var subId = null;
+  var lastErr = '';
   var polling = null;
 
   function supported() {
@@ -592,6 +597,39 @@
     return 'idle';
   }
 
+  function diag(extra) {
+    if (extra !== undefined) lastErr = extra || '';
+    var parts = ['إذن: ' + (supported() ? Notification.permission : 'غير مدعوم')];
+    try {
+      parts.push('SDK: ' + (OS ? 'محمل' : 'لسه'));
+      if (OS && OS.Notifications && OS.Notifications.isPushSupported) {
+        parts.push('مدعوم: ' + (OS.Notifications.isPushSupported() ? 'نعم' : 'لا'));
+      }
+    } catch (e) {}
+    parts.push('sub: ' + (subId || 'لا'));
+    if (lastErr) parts.push('خطأ: ' + lastErr);
+    diagEl.textContent = parts.join(' · ');
+    probeWorker(parts);
+  }
+
+  function probeWorker(parts) {
+    if (!navigator.serviceWorker || !navigator.serviceWorker.getRegistrations) return;
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      var ours = regs.filter(function (r) { return r.scope.indexOf('/mostahqat/push/') > -1; });
+      var more = ['worker: ' + (ours.length ? 'متسجل' : 'مش متسجل')];
+      if (!ours.length) { diagEl.textContent = parts.concat(more).join(' · '); return; }
+      var reg = ours[0];
+      if (!reg.pushManager || !reg.pushManager.getSubscription) { diagEl.textContent = parts.concat(more).join(' · '); return; }
+      reg.pushManager.getSubscription().then(function (ps) {
+        more.push('اشتراك المتصفح: ' + (ps ? 'موجود' : 'مفقود'));
+        diagEl.textContent = parts.concat(more).join(' · ');
+      }).catch(function (e) {
+        more.push('اشتراك المتصفح: خطأ ' + (e && e.message ? e.message : ''));
+        diagEl.textContent = parts.concat(more).join(' · ');
+      });
+    }).catch(function () {});
+  }
+
   function render() {
     var s = state();
     btn.hidden = false;
@@ -600,69 +638,84 @@
     if (s === 'unsupported') {
       msg.textContent = 'المتصفح ده مش بيدعم الإشعارات. افتح التطبيق من كروم على أندرويد عشان تشتغل.';
       btn.hidden = true;
+      diag();
       return;
     }
     if (s === 'ready') {
       msg.textContent = 'الإشعارات مفعّلة ✓ هيوصلك تنبيه يوم الصرف حتى لو التطبيق مقفول.';
       btn.textContent = 'الإشعارات مفعّلة';
       btn.disabled = true;
+      diag();
       return;
     }
     if (s === 'granted') {
-      msg.textContent = 'الإذن متاح، بس الاشتراك لسه ما اكتملش. اضغط «إعادة المحاولة» مرة كمان.';
+      msg.textContent = 'الإذن متاح، بس الاشتراك لسه ما اكتملش. اضغط «إعادة المحاولة».';
       btn.textContent = 'إعادة المحاولة';
+      diag();
       return;
     }
     if (s === 'blocked') {
       msg.textContent = 'الإشعارات محظورة للموقع ده في المتصفح. لازم تسمح بيها من إعدادات كروم مرة واحدة، وبعدها الزرار هيشتغل لوحده.';
       setHelp('من كروم على أندرويد:\n١) اضغط النقط الثلاثة ⋮ فوق يمين.\n٢) «عناصر التحكّم في الموقع» ← «الأذونات».\n٣) «الإشعارات» ← «السماح».\n\nأو من إعدادات كروم: ⋮ ← الإعدادات ← إعدادات المواقع الإلكترونية ← الإشعارات ← دوّر على dawai-eg-app.github.io ← السماح.\n\nولو التطبيق متثبت على الشاشة: إعدادات أندرويد ← التطبيقات ← المستحقات ← الإشعارات ← اسمح.\n\nبعد ما تسمح، ارجع هنا واضغط «تحقّق من الإذن».');
       btn.textContent = 'تحقّق من الإذن';
+      diag();
       return;
     }
     msg.textContent = 'فعّل الإشعارات، وهيوصلك تنبيه على الموبايل يوم ما المرتب ينزل — حتى لو التطبيق مقفول. اختياري، وتقدر تقفله في أي وقت.';
     btn.textContent = 'فعّل الإشعارات';
+    diag();
   }
 
   function readSub() {
     try {
-      if (OS && OS.User && OS.User.PushSubscription) {
-        subId = OS.User.PushSubscription.id || null;
-        if (!subId && Notification.permission === 'granted' && OS.User.PushSubscription.optedIn === false) {
-          OS.User.PushSubscription.optIn();
-        }
-      }
+      if (OS && OS.User && OS.User.PushSubscription) subId = OS.User.PushSubscription.id || null;
     } catch (e) {}
     return subId;
   }
 
-  function waitForSub(tries) {
+  function waitForSub() {
     if (polling) clearInterval(polling);
-    var n = tries || 0;
+    var n = 0;
     readSub();
     render();
-    if (subId || n > 9) return;
+    if (subId) return;
+    try {
+      if (OS && OS.User && OS.User.PushSubscription && OS.User.PushSubscription.optedIn === false) {
+        OS.User.PushSubscription.optIn();
+      }
+    } catch (e) { lastErr = 'optIn: ' + (e && e.message ? e.message : ''); }
     polling = setInterval(function () {
       n++;
       readSub();
+      if (subId || n > 12) {
+        clearInterval(polling);
+        polling = null;
+        if (!subId) lastErr = lastErr || 'مفيش subscription بعد 12 ثانية';
+        render();
+        return;
+      }
       render();
-      if (subId || n > 9) { clearInterval(polling); polling = null; }
     }, 1000);
   }
 
   function recheck() {
-    if (Notification.permission === 'granted' && OS) waitForSub(0);
+    if (Notification.permission === 'granted' && OS) waitForSub();
     else render();
   }
 
   btn.addEventListener('click', function () {
     if (state() === 'blocked') { recheck(); return; }
-    if (!OS || !OS.Notifications) { render(); return; }
+    if (!OS || !OS.Notifications) { lastErr = 'SDK لسه بيحمّل'; render(); return; }
     btn.disabled = true;
     btn.textContent = 'بيتفعّل...';
-    OS.Notifications.requestPermission().then(function (ok) {
-      if (ok) waitForSub(0);
-      else render();
-    }).catch(function () { render(); });
+    Promise.resolve(OS.Notifications.requestPermission()).then(function (ok) {
+      if (!ok) { lastErr = 'requestPermission رجع لا'; render(); return; }
+      lastErr = '';
+      waitForSub();
+    }).catch(function (e) {
+      lastErr = 'requestPermission: ' + (e && e.message ? e.message : String(e));
+      render();
+    });
   });
 
   document.addEventListener('visibilitychange', function () {
@@ -694,10 +747,16 @@
         try {
           OneSignal.Notifications.addEventListener('permissionChange', function () { recheck(); });
         } catch (e) {}
-        if (Notification.permission === 'granted') waitForSub(0);
+        if (Notification.permission === 'granted') waitForSub();
         else render();
-      }).catch(function () { render(); });
-    } catch (e) { render(); }
+      }).catch(function (e) {
+        lastErr = 'init: ' + (e && e.message ? e.message : String(e));
+        render();
+      });
+    } catch (e) {
+      lastErr = 'init: ' + (e && e.message ? e.message : String(e));
+      render();
+    }
   });
 
   render();
