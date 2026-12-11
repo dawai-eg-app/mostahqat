@@ -24,5 +24,6 @@ jobs:
         env:
           ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
           ONESIGNAL_REST_KEY: ${{ secrets.ONESIGNAL_REST_KEY }}
+          TEST_EXTERNAL_ID: ${{ secrets.TEST_EXTERNAL_ID }}
           FORCE_SEND: ${{ github.event.inputs.force == 'true' && '1' || '0' }}
         run: node .github/scripts/payday.js
