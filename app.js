@@ -10,7 +10,8 @@
     { id:'sofouf',    name:'حافز صفوف أولى',        short:'صفوف أولى',   fixed:null },
     { id:'thanaweya', name:'مراقبة ثانوية عامة',    short:'ثانوية عامة', fixed:1 },
     { id:'e3dadiya',  name:'مراقبة إعدادية',        short:'إعدادية',     fixed:2 },
-    { id:'tasheeh',   name:'تصحيح إعدادية',         short:'تصحيح',       fixed:2 }
+    { id:'tasheeh',   name:'تصحيح إعدادية',         short:'تصحيح',       fixed:2 },
+    { id:'exam',      name:'مكافأة الامتحانات',      short:'الامتحانات',  fixed:1, window:[5,6] }
   ];
   var DEF_TICK = [8,9,10,11,0,1,2,3,4]; /* سبتمبر … مايو */
 
@@ -18,7 +19,7 @@
     return {
       v: 2,
       year: new Date().getFullYear(),
-      expected: { salary:0, tadrees:0, sofouf:0, thanaweya:0, e3dadiya:0, tasheeh:0 },
+      expected: { salary:0, tadrees:0, sofouf:0, thanaweya:0, e3dadiya:0, tasheeh:0, exam:0 },
       months: { tadrees: DEF_TICK.slice(), sofouf: DEF_TICK.slice() },
       payments: [],
       lastAmount: {}
@@ -55,6 +56,18 @@
     if (t.fixed !== null && t.fixed !== undefined) return t.fixed;
     var arr = st.months[t.id] || [];
     return arr.length;
+  }
+  /* البند السنوي: مش بيتكرر كل شهر، عدده ثابت في السنة */
+  function isYearly(t) {
+    return t.fixed !== null && t.fixed !== undefined && t.fixed !== 12;
+  }
+  function countText(t, cnt) {
+    if (!isYearly(t)) return cnt === 12 ? '12 شهر' : cnt + ' شهور معلّمة';
+    var base = cnt === 1 ? 'مرة واحدة في السنة' : (cnt === 2 ? 'مرتين في السنة' : cnt + ' مرات في السنة');
+    if (t.window && t.window.length) {
+      base += ' — في ' + t.window.map(function (i) { return MONTHS[i]; }).join(' أو ');
+    }
+    return base;
   }
   function paidOf(typeId, year) {
     var s = 0;
@@ -130,8 +143,10 @@
     } else {
       owed.slice(0, 6).forEach(function (r) {
         var row = h('div', 'row');
-        row.appendChild(h('div', '', '<div class="nm">' + esc(r.t.name) + '</div>' +
-          '<div class="sm">المستحق ' + fmt(r.due) + ' — نزل ' + fmt(r.paid) + '</div>'));
+        row.appendChild(h('div', '', '<div class="nm">' + esc(r.t.name) +
+          (isYearly(r.t) ? ' <span class="tagy">سنوي</span>' : '') + '</div>' +
+          '<div class="sm">' + (isYearly(r.t) ? countText(r.t, r.cnt) + ' — ' : '') +
+          'المستحق ' + fmt(r.due) + ' — نزل ' + fmt(r.paid) + '</div>'));
         row.appendChild(h('span', 'chip r', 'ناقص ' + fmt(r.missing)));
         list.appendChild(row);
       });
@@ -208,8 +223,10 @@
     s.rows.forEach(function (r) {
       var row = h('div', 'row');
       row.style.alignItems = 'flex-start';
-      var left = h('div', '', '<div class="nm">' + esc(r.t.name) + '</div>' +
-        '<div class="sm">' + fmt(r.expected) + ' × ' + r.cnt + ' مرة</div>');
+      var left = h('div', '', '<div class="nm">' + esc(r.t.name) +
+        (isYearly(r.t) ? ' <span class="tagy">سنوي</span>' : '') + '</div>' +
+        '<div class="sm">' + fmt(r.expected) + (isYearly(r.t) ? ' للمرة — ' : ' في الشهر — ') +
+        countText(r.t, r.cnt) + '</div>');
       var inp = document.createElement('input');
       inp.type = 'number'; inp.inputMode = 'decimal'; inp.value = r.expected;
       inp.style.cssText = 'width:104px;font:inherit;font-size:17px;font-weight:700;text-align:center;' +
@@ -224,8 +241,8 @@
       chips.style.cssText = 'display:flex;gap:7px;flex-wrap:wrap;padding:0 0 11px;border-bottom:1px solid var(--line)';
       chips.appendChild(h('span', 'chip b', 'المستحق ' + fmt(r.due)));
       chips.appendChild(h('span', 'chip b', 'نزل ' + fmt(r.paid)));
-      chips.appendChild(h('span', 'chip ' + (r.missing <= 0 ? 'g' : 'r'),
-        (r.missing <= 0 ? 'خلص ✓ ' : 'ناقص ') + fmt(Math.abs(r.missing))));
+      chips.appendChild(h('span', 'chip ' + (r.expected <= 0 ? 'b' : (r.missing <= 0 ? 'g' : 'r')),
+        r.expected <= 0 ? 'اكتب المتوقع' : (r.missing <= 0 ? 'خلص ✓' : 'ناقص ' + fmt(Math.abs(r.missing)))));
       list.appendChild(chips);
     });
     el('dueTotal').textContent = fmt(s.total.due);
@@ -320,7 +337,7 @@
       el('shHint').textContent = 'اختار النوع، عدّل المبلغ لو محتاج، واضغط حفظ.';
       typesBox.hidden = false;
       TYPES.forEach(function (t) {
-        var b = h('button', '', esc(t.name));
+        var b = h('button', '', esc(t.name) + (isYearly(t) ? ' <span class="tagy">سنوي</span>' : ''));
         b.onclick = function () {
           sh.type = t.id;
           Array.prototype.forEach.call(typesBox.children, function (c) { c.classList.remove('on'); });
