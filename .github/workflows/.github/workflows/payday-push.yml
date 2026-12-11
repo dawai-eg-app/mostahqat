@@ -1,0 +1,28 @@
+name: payday-push
+
+# بيشتغل كل ساعة من ٥ لـ١٠ صباحًا UTC، والسكربت بيبعت بس لما تكون الساعة ٩ بتوقيت القاهرة
+# ويوم الصرف يطابق paydate.json. التوقيت ثابت في الصيف والشتا لأن الحساب بتوقيت القاهرة.
+on:
+  schedule:
+    - cron: '0 5-10 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'ابعت تجربة دلوقتي بغض النظر عن التاريخ'
+        type: boolean
+        default: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Send payday push
+        env:
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_REST_KEY: ${{ secrets.ONESIGNAL_REST_KEY }}
+          FORCE_SEND: ${{ github.event.inputs.force == 'true' && '1' || '0' }}
+        run: node .github/scripts/payday.js
