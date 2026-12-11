@@ -540,3 +540,76 @@
     })
     .catch(function () {});
 })();
+
+/* ===== إشعار يوم الصرف (اختياري — OneSignal) ===== */
+(function () {
+  var home = document.getElementById('v-home');
+  if (!home || !('Notification' in window)) return;
+  var card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'notifCard';
+  var h = document.createElement('h2');
+  h.textContent = 'إشعار يوم الصرف';
+  var msg = document.createElement('div');
+  msg.id = 'notifMsg';
+  msg.textContent = 'فعّل الإشعارات، وهيوصلك تنبيه على الموبايل يوم ما المرتب ينزل — حتى لو التطبيق مقفول. اختياري، وتقدر تقفله في أي وقت.';
+  var btn = document.createElement('button');
+  btn.className = 'btn';
+  btn.id = 'notifBtn';
+  btn.style.marginTop = '10px';
+  btn.textContent = 'فعّل الإشعارات';
+  card.appendChild(h);
+  card.appendChild(msg);
+  card.appendChild(btn);
+  home.insertBefore(card, home.firstChild);
+
+  var OS = null;
+
+  function on() {
+    msg.textContent = 'الإشعارات مفعّلة ✓ هيوصلك تنبيه يوم الصرف.';
+    btn.textContent = 'الإشعارات مفعّلة';
+    btn.disabled = true;
+  }
+  function refresh() {
+    if (Notification.permission === 'denied') {
+      msg.textContent = 'الإشعارات مرفوضة من إعدادات المتصفح. لو غيرت رأيك: إعدادات الموقع في كروم ← الإشعارات ← اسمح.';
+      btn.hidden = true;
+      return;
+    }
+    if (Notification.permission === 'granted') on();
+  }
+
+  var s = document.createElement('script');
+  s.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+  s.defer = true;
+  document.head.appendChild(s);
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.OneSignalDeferred.push(function (OneSignal) {
+    OS = OneSignal;
+    try {
+      OneSignal.init({
+        appId: '44fa973d-bd65-439e-8eca-7cb2b22c7350',
+        serviceWorkerPath: 'push/onesignal/OneSignalSDKWorker.js',
+        serviceWorkerParam: { scope: '/mostahqat/push/onesignal/' },
+        notifyButton: { enable: false }
+      }).then(refresh).catch(function () {});
+    } catch (e) {}
+  });
+
+  btn.addEventListener('click', function () {
+    if (!OS || !OS.Notifications) return;
+    btn.disabled = true;
+    btn.textContent = 'بيتفعّل...';
+    OS.Notifications.requestPermission().then(function (ok) {
+      if (ok) { on(); return; }
+      btn.disabled = false;
+      btn.textContent = 'فعّل الإشعارات';
+      msg.textContent = 'ما اتسمحش بالإشعارات. جرّب تاني من الزرار.';
+    }).catch(function () {
+      btn.disabled = false;
+      btn.textContent = 'فعّل الإشعارات';
+    });
+  });
+
+  refresh();
+})();
