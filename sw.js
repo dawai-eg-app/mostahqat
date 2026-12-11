@@ -1,5 +1,5 @@
 /* شيت المستحقات — تخزين أوفلاين، مقتصر على مسار التطبيق فقط */
-var CACHE = 'mostahqat-v7';
+var CACHE = 'mostahqat-v8';
 var ASSETS = [
   './', './index.html', './app.js', './manifest.webmanifest',
   './fonts/NotoSansArabic-Regular.ttf', './fonts/NotoSansArabic-Bold.ttf',
