@@ -1,5 +1,5 @@
 /* شيت المستحقات — تخزين أوفلاين، مقتصر على مسار التطبيق فقط */
-var CACHE = 'mostahqat-v5';
+var CACHE = 'mostahqat-v6';
 var ASSETS = [
   './', './index.html', './app.js', './manifest.webmanifest',
   './fonts/NotoSansArabic-Regular.ttf', './fonts/NotoSansArabic-Bold.ttf',
@@ -22,6 +22,7 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf(self.registration.scope.replace(self.location.origin, '')) !== 0) return;
+  if (url.pathname.indexOf('paydate.json') !== -1) return; /* موعد الصرف: دايمًا من الشبكة */
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(function (res) {
       var copy = res.clone();
