@@ -741,7 +741,7 @@
     try {
       OneSignal.init({
         appId: '44fa973d-bd65-439e-8eca-7cb2b22c7350',
-        serviceWorkerPath: 'OneSignalSDKWorker.js',
+        serviceWorkerPath: '/mostahqat/OneSignalSDKWorker.js',
         serviceWorkerParam: { scope: '/mostahqat/push/' },
         notifyButton: { enable: false }
       }).then(function () {
