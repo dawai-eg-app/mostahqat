@@ -1,12 +1,14 @@
 /* شيت المستحقات — تخزين أوفلاين، مقتصر على مسار التطبيق فقط */
-var CACHE = 'mostahqat-v8';
+var CACHE = 'mostahqat-v10';
 var ASSETS = [
   './', './index.html', './app.js', './manifest.webmanifest',
   './fonts/NotoSansArabic-Regular.ttf', './fonts/NotoSansArabic-Bold.ttf',
   './icon.svg', './icon-192.png', './icon-512.png', './avatar.jpg'
 ];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return Promise.all(ASSETS.map(function (u) { return c.add(u).catch(function () { return null; }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
@@ -24,11 +26,27 @@ self.addEventListener('fetch', function (e) {
   if (url.pathname.indexOf(self.registration.scope.replace(self.location.origin, '')) !== 0) return;
   if (url.pathname.indexOf('paydate.json') !== -1) return; /* موعد الصرف: دايمًا من الشبكة */
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(function (res) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put('./index.html', copy); }).catch(function () {});
-      return res;
-    }).catch(function () { return caches.match('./index.html'); }));
+    e.respondWith(new Promise(function (resolve) {
+      var done = false;
+      var t = setTimeout(function () {
+        if (done) return;
+        done = true;
+        caches.match('./index.html').then(function (hit) { resolve(hit || fetch(req)); }).catch(function () { resolve(fetch(req)); });
+      }, 4000);
+      fetch(req).then(function (res) {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put('./index.html', copy); }).catch(function () {});
+        resolve(res);
+      }).catch(function () {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        caches.match('./index.html').then(function (hit) { resolve(hit || Response.error()); }).catch(function () { resolve(Response.error()); });
+      });
+    }));
     return;
   }
   e.respondWith(caches.open(CACHE).then(function (c) {
