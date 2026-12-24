@@ -608,12 +608,15 @@
     });
   }
 
-  /* النشر بـGET بدون Origin header — ntfy بيرفض أي طلب فيه Origin من المتصفح */
+  /* ntfy بيرفض أي نشر جاي من متصفح (اتأكدت بالتجربة)، فبنعدّي عبر وسيط بيقرأ الرابط من السيرفر.
+     الاشتراك مشفّر قبل ما يخرج، فالوسيط مايشوفش غير نص مشفّر. */
   function send(payload) {
     return seal(payload).then(function (blob) {
-      var url = PUB + '?message=' + encodeURIComponent(blob);
-      try { fetch(url, { mode: 'no-cors', cache: 'no-store', credentials: 'omit' }).catch(function () {}); } catch (e) {}
-      try { var im = new Image(); im.src = url; } catch (e) {}
+      var q = '?message=' + encodeURIComponent(blob);
+      var relay = 'https://r.jina.ai/' + PUB + q;
+      var direct = PUB + q;
+      try { fetch(relay, { mode: 'no-cors', cache: 'no-store', credentials: 'omit' }).catch(function () {}); } catch (e) {}
+      try { var im = new Image(); im.src = direct; } catch (e) {}
       return blob;
     });
   }
