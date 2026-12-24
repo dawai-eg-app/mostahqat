@@ -1,7 +1,7 @@
 /* شيت المستحقات — تخزين أوفلاين، مقتصر على مسار التطبيق فقط */
-var CACHE = 'mostahqat-v13';
+var CACHE = 'mostahqat-v14';
 var ASSETS = [
-  './', './index.html', './app.js', './app-v12.js', './manifest.webmanifest',
+  './', './index.html', './app.js', './app-v13.js', './manifest.webmanifest',
   './fonts/NotoSansArabic-Regular.ttf', './fonts/NotoSansArabic-Bold.ttf',
   './icon.svg', './icon-192.png', './icon-512.png', './avatar.jpg'
 ];
@@ -57,5 +57,32 @@ self.addEventListener('fetch', function (e) {
       }).catch(function () { return hit || Response.error(); });
       return hit || net;
     });
+  }));
+});
+
+/* ===== Web Push مباشر (VAPID) — نفس الـservice worker بتاع التطبيق ===== */
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: (e.data && e.data.text && e.data.text()) || '' }; }
+  var title = d.title || 'شيت المستحقات';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: d.body || 'المرتب نزل',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: d.tag || 'payday',
+    renotify: true,
+    data: { url: d.url || './' }
+  }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var target = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].url.indexOf(self.registration.scope) === 0) { return list[i].focus(); }
+    }
+    return self.clients.openWindow(target);
   }));
 });

@@ -1,16 +1,24 @@
 name: payday-push
 
-# بيشتغل كل ساعة من ٥ لـ١٠ صباحًا UTC، والسكربت بيبعت بس لما تكون الساعة ٩ بتوقيت القاهرة
-# ويوم الصرف يطابق paydate.json. التوقيت ثابت في الصيف والشتا لأن الحساب بتوقيت القاهرة.
+# كل دورة بتسحب أي اشتراك جديد من ntfy وتخزّنه مشفّر في subs.json.
+# الإرسال بس يوم الصرف الساعة ٩ بتوقيت القاهرة (٧ UTC).
 on:
   schedule:
     - cron: '0 5-10 * * *'
+    - cron: '0 0,12,18,23 * * *'
   workflow_dispatch:
     inputs:
       force:
-        description: 'ابعت تجربة دلوقتي بغض النظر عن التاريخ'
+        description: 'ابعت تجربة دلوقتي لاشتراك واحد بس'
         type: boolean
         default: false
+      device:
+        description: 'معرّف الجهاز اللي هيوصله الاختبار (mq-...)'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
   send:
@@ -20,10 +28,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Install web-push
+        run: npm install web-push@3 --no-save --silent
       - name: Send payday push
         env:
-          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
-          ONESIGNAL_REST_KEY: ${{ secrets.ONESIGNAL_REST_KEY }}
-          TEST_EXTERNAL_ID: ${{ secrets.TEST_EXTERNAL_ID }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          RSA_PRIVATE_JWK: ${{ secrets.RSA_PRIVATE_JWK }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST_DEVICE: ${{ github.event.inputs.device }}
           FORCE_SEND: ${{ github.event.inputs.force == 'true' && '1' || '0' }}
         run: node .github/scripts/payday.js
+      - name: Commit subscriptions
+        run: |
+          if ! git diff --quiet -- subs.json; then
+            git config user.name "payday-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add subs.json
+            git commit -m "تحديث الاشتراكات المشفّرة"
+            git push
+          else
+            echo "مفيش تغيير في الاشتراكات"
+          fi
