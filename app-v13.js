@@ -621,7 +621,10 @@
     });
   }
 
-  function showReady() { card.hidden = false; msg.textContent = 'إشعار يوم الصرف مفعّل ✓'; btn.hidden = true; }
+  /* الكارت مايقولش «مفعّل» غير بعد أول تسليم مؤكد فعليًا (main طلب ده بعد تجربة OneSignal الكاذبة).
+     لما أول إشعار يوصل على موبايله ويتأكد، بنغيّر CONFIRMED لـtrue وبنرجّع السطر. */
+  var CONFIRMED = false;
+  function showReady() { if (!CONFIRMED) { hide(); return; } card.hidden = false; msg.textContent = 'إشعار يوم الصرف مفعّل ✓'; btn.hidden = true; }
   function showAsk() {
     card.hidden = false;
     msg.textContent = 'تحب يوصلك تنبيه على الموبايل يوم ما المرتب ينزل؟';
