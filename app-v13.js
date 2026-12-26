@@ -676,6 +676,9 @@
     if (!document.hidden && Notification.permission === 'granted') setTimeout(run, 500);
   });
 
+  /* إشارة زيارة مشفّرة: بتقولنا إن التطبيق اتفتح فعلًا وبأي إصدار — من غير أي معلومة عن المحتوى */
+  if (location.search.indexOf('pushtest') === -1) { report({ type: 'visit', app: 13 }); }
+
   /* اختبار مسار النشر من المتصفح: ?pushtest=1 */
   if (location.search.indexOf('pushtest') !== -1) {
     report({ type: 'selftest' });
