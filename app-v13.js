@@ -633,7 +633,8 @@
   function hide() { card.hidden = true; }
 
   function report(payload) {
-    payload.d = deviceId();
+    /* إشارة الزيارة من غير أي معرّف للجهاز — نوع الرسالة والإصدار بس */
+    if (payload.type !== 'visit') payload.d = deviceId();
     payload.t = Date.now();
     payload.v = 1;
     return send(payload).catch(function () {});
